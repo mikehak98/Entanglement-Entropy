@@ -14,7 +14,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from methods import cassini, srednicki
+from methods import block_decomp_method, cov_matrix_methods
 from lattices import chain_1d, disk_2d, radial_3d
 
 
@@ -117,7 +117,7 @@ for N in [10, 15, 20]:
     for n_b in [1, 3, N // 2]:
         orig = original_srednicki_1p1(N, n_b)
         K = chain_1d.build_K(N)
-        new = srednicki.entropy_from_K(K, n_b)
+        new = block_decomp_method.entropy_from_K(K, n_b)
         all_ok &= check(f"N={N}, n_b={n_b}", orig, new)
 
 print()
@@ -127,7 +127,7 @@ for N in [90, 100]:
         for m in [0, 1, 5]:
             orig = original_cassini_2p1_single_m(N, n_b, m)
             K = disk_2d.build_K(N, m)
-            new = cassini.entropy_from_K(K, n_b)
+            new = cov_matrix_methods.entropy_from_K(K, n_b)
             new_weighted = new * (1.0 if m == 0 else 2.0)  # match original's m>0 doubling
             all_ok &= check(f"N={N}, n_b={n_b}, m={m}", orig, new_weighted)
 
@@ -135,20 +135,20 @@ print()
 print("=== Cross-check: same K, Cassini method vs Srednicki method (should agree) ===")
 for N, n_b, m in [(60, 10, 0), (60, 10, 3), (80, 20, 7)]:
     K = disk_2d.build_K(N, m)
-    s_cassini = cassini.entropy_from_K(K, n_b)
-    s_srednicki = srednicki.entropy_from_K(K, n_b)
+    s_cassini = cov_matrix_methods.entropy_from_K(K, n_b)
+    s_srednicki = block_decomp_method.entropy_from_K(K, n_b)
     all_ok &= check(f"disk_2d N={N}, n_b={n_b}, m={m}", s_cassini, s_srednicki)
 
 for N, n_b in [(30, 5), (40, 12)]:
     K = chain_1d.build_K(N)
-    s_cassini = cassini.entropy_from_K(K, n_b)
-    s_srednicki = srednicki.entropy_from_K(K, n_b)
+    s_cassini = cov_matrix_methods.entropy_from_K(K, n_b)
+    s_srednicki = block_decomp_method.entropy_from_K(K, n_b)
     all_ok &= check(f"chain_1d N={N}, n_b={n_b}", s_cassini, s_srednicki)
 
 for N, n_b, l in [(30, 5, 0), (30, 5, 4)]:
     K = radial_3d.build_K(N, l)
-    s_cassini = cassini.entropy_from_K(K, n_b)
-    s_srednicki = srednicki.entropy_from_K(K, n_b)
+    s_cassini = cov_matrix_methods.entropy_from_K(K, n_b)
+    s_srednicki = block_decomp_method.entropy_from_K(K, n_b)
     all_ok &= check(f"radial_3d N={N}, n_b={n_b}, l={l}", s_cassini, s_srednicki)
 
 print()

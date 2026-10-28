@@ -5,11 +5,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import matplotlib
 matplotlib.use("Agg")  # headless, just checking it runs and producing correct numbers
 
-from methods import cassini
+from methods import cov_matrix_methods
 from lattices import disk_2d
-import runner
-import convergence
-import presentation
+import utils.runner as runner
+import utils.convergence as convergence
+import utils.presentation as presentation
 
 
 # ---------------------------------------------------------------------
@@ -61,7 +61,7 @@ m_max = 15
 
 print("=== Checking convergence.convergence_in_N against original aggregation logic ===")
 orig = original_convergence_in_N(N_range, n_b_values, m_max)
-new = convergence.convergence_in_N(disk_2d, cassini, N_range, n_b_values, m_max)
+new = convergence.convergence_in_N(disk_2d, cov_matrix_methods, N_range, n_b_values, m_max)
 
 all_ok = True
 for N in N_range:
@@ -75,7 +75,7 @@ for N in N_range:
 print()
 print("=== Checking convergence.convergence_in_qn (per-mode decay check) runs and looks sane ===")
 qn_range = range(0, 20)
-conv_qn = convergence.convergence_in_qn(disk_2d, cassini, 90, n_b_values, qn_range)
+conv_qn = convergence.convergence_in_qn(disk_2d, cov_matrix_methods, 90, n_b_values, qn_range)
 # sanity: contributions should trend toward 0 as m grows (for a massive-mode cutoff check)
 last_vals = {n_b: conv_qn[qn_range[-1]][n_b] for n_b in n_b_values}
 first_vals = {n_b: conv_qn[0][n_b] for n_b in n_b_values}
@@ -112,7 +112,7 @@ all_ok &= (no_cutoff is None)
 print()
 print("=== Checking runner.entropy_vs_n_b + presentation.plot_final_result (fit) ===")
 n_b_range = range(1, 12)
-S_vals = runner.entropy_vs_n_b(disk_2d, cassini, 90, n_b_range, qn_max=15)
+S_vals = runner.entropy_vs_n_b(disk_2d, cov_matrix_methods, 90, n_b_range, qn_max=15)
 print("S(n_b):", S_vals)
 fig, axs, popt = presentation.plot_final_result(list(n_b_range), S_vals, fit=True)
 fig.savefig("/home/claude/eent/tests/_final_result_test.png")

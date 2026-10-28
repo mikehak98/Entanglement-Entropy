@@ -4,9 +4,9 @@ from numpy.polynomial.legendre import leggauss
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from methods import cassini, srednicki
+from methods import block_decomp_method, cov_matrix_methods
 from lattices import square_lattice_2d
-import runner
+import utils.runner as runner
 
 all_ok = True
 
@@ -83,7 +83,7 @@ X_table, P_table = square_lattice_2d.use_computed_tables(N_table, n_quad=500, m=
 
 for r, expected in enumerate(notebook_entro, start=1):
     region = square_lattice_2d.square_region(r)
-    S = runner.compute_entropy(square_lattice_2d, cassini, N=None, n_b=region, qn_max=None)
+    S = runner.compute_entropy(square_lattice_2d, cov_matrix_methods, N=None, n_b=region, qn_max=None)
     diff = abs(S - expected)
     print(f"  square r={r} (n_points={r*r}): notebook={expected:.10f} new={S:.10f} diff={diff:.2e}")
 
@@ -99,7 +99,7 @@ check("disk_region(5) contains origin", 1, int(any((disk5[:, 0] == 0) & (disk5[:
 print()
 print("=== Srednicki on square_lattice_2d should raise NotImplementedError ===")
 try:
-    runner.compute_entropy(square_lattice_2d, srednicki, N=None, n_b=square_lattice_2d.square_region(2), qn_max=None)
+    runner.compute_entropy(square_lattice_2d, block_decomp_method, N=None, n_b=square_lattice_2d.square_region(2), qn_max=None)
     print("[MISMATCH] expected NotImplementedError")
     all_ok = False
 except NotImplementedError as e:

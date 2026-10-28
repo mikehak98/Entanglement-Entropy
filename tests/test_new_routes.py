@@ -6,9 +6,9 @@ from scipy.special import psi
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from methods import cassini, srednicki
+from methods import block_decomp_method, cov_matrix_methods
 from lattices import chain_1d, radial_3d, continuum_1d, closed_form_1d
-import runner
+import utils.runner as runner
 
 all_ok = True
 
@@ -54,7 +54,7 @@ print("=== Route 1 (d=1+1 convergence in N) ===")
 for N in [110, 120, 150]:
     for n_b in [1, 20, 50]:
         orig = original_route1(N, n_b)
-        new = runner.compute_entropy(chain_1d, cassini, N, n_b, qn_max=None)
+        new = runner.compute_entropy(chain_1d, cov_matrix_methods, N, n_b, qn_max=None)
         check(f"N={N}, n_b={n_b}", orig, new)
 
 print()
@@ -97,7 +97,7 @@ for N in [60, 80]:
         for m in [0, 1, 4]:
             orig = original_cassini_3p1(N, n_b, m)
             K = radial_3d.build_K(N, m)
-            new = cassini.entropy_from_K(K, n_b) * radial_3d.degeneracy(m)
+            new = cov_matrix_methods.entropy_from_K(K, n_b) * radial_3d.degeneracy(m)
             check(f"N={N}, n_b={n_b}, m={m}", orig, new)
 
 print()
@@ -136,7 +136,7 @@ N, n_max = 7, 3
 orig_vals = original_route2(N, n_max)
 P_full = continuum_1d.build_full_P(N)
 for idx, n_b in enumerate(range(1, n_max + 1)):
-    new = cassini.entropy_from_full_P(P_full, n_b)
+    new = cov_matrix_methods.entropy_from_full_P(P_full, n_b)
     check(f"n_b={n_b}", orig_vals[idx], new)
 
 print()
@@ -177,7 +177,7 @@ n_max = 30
 orig_vals = original_route3(n_max)
 for idx, n_b in enumerate(range(1, n_max)):
     X_r, P_r = closed_form_1d.build_reduced_XP(n_b)
-    new = cassini.entropy_from_reduced_XP(X_r, P_r)
+    new = cov_matrix_methods.entropy_from_reduced_XP(X_r, P_r)
     check(f"n_b={n_b}", orig_vals[idx], new, tol=1e-4)
 
 print()
@@ -187,7 +187,7 @@ print()
 # ---------------------------------------------------------------------
 print("=== Srednicki on closed_form_1d (route 3) should raise NotImplementedError ===")
 try:
-    runner.compute_entropy(closed_form_1d, srednicki, N=None, n_b=5, qn_max=None)
+    runner.compute_entropy(closed_form_1d, block_decomp_method, N=None, n_b=5, qn_max=None)
     print("[MISMATCH] expected NotImplementedError, got a result instead")
     all_ok = False
 except NotImplementedError as e:

@@ -22,7 +22,7 @@ a tolerance epsilon that you choose.
 
 import numpy as np
 
-from runner import compute_entropy, _entropy_for_qn
+from utils.runner import compute_entropy, _entropy_for_qn
 
 
 def convergence_in_N(lattice, method, N_range, n_b_values, qn_max):
