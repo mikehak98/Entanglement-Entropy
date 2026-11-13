@@ -23,6 +23,7 @@ def entropy_from_Omega(Omega, n_b):
     (size N x N, N >= n_b), block-decompose it into region/complement
     pieces and return the entanglement entropy.
 
+
     Unlike methods.cassini, this method fundamentally needs the full
     system -- it explicitly traces out the complement (sites n_b..N) via
     the Beta/Gamma Schur-complement-like construction. There is therefore
@@ -32,6 +33,7 @@ def entropy_from_Omega(Omega, n_b):
     used with this method. Calling code should check for a complement
     before dispatching here.
 
+
     Parameters
     ----------
     Omega : (N, N) ndarray
@@ -39,40 +41,63 @@ def entropy_from_Omega(Omega, n_b):
     n_b : int
         Size of the entangling region (first n_b lattice sites).
 
+
     Returns
     -------
     float
     """
-    N = Omega.shape[0]
+    A, B, C = _split_blocks(Omega, n_b)
+    Beta, Gamma = _beta_gamma(A, B, C)
+    BetaPrime = _whitened_beta(Beta, Gamma)
 
+    return float(np.sum(_mode_entropies(BetaPrime)))
+
+def _split_blocks(Omega, n_b):
+    """Region (A), cross (B), and complement (C) blocks of Omega."""
     A = Omega[:n_b, :n_b]
-    B = Omega[:n_b, n_b:N]
-    C = Omega[n_b:N, n_b:N]
+    B = Omega[:n_b, n_b:]
+    C = Omega[n_b:, n_b:]
+    return A, B, C
 
+
+def _beta_gamma(A, B, C):
+
+    """Schur-complement-like reduction that traces out the complement."""
+    
     Beta = 0.5 * (B.T @ np.linalg.inv(A) @ B)
     Gamma = C - Beta  # symmetric, since A, B^T A^-1 B, and C are all symmetric
+    return Beta, Gamma
 
-    eigvalG, eigvecG = np.linalg.eigh(Gamma)
-    V = eigvecG.T  # = inv(eigvecG), since Gamma is symmetric
-    GammaD_sqin = 1.0 / np.sqrt(eigvalG)
 
-    BetaPrime = (GammaD_sqin[:, None] * (V @ Beta @ V.T)) * GammaD_sqin[None, :]
+def _whitened_beta(Beta, Gamma):
 
-    BetaPrime_i = np.real(np.linalg.eigvals(BetaPrime))
-    xi_i = np.real(BetaPrime_i / (1 + np.sqrt(1 - BetaPrime_i ** 2 + 0j)))
-    xi_i = np.real(xi_i)
+    """Beta' = Gamma^(-1/2) Beta Gamma^(-1/2), computed in Gamma's eigenbasis."""
 
-    S_i = np.zeros(len(xi_i))
-    positive = xi_i > 0
-    x = xi_i[positive]
-    S_i[positive] = -np.log(1 - x) - x * np.log(x) / (1 - x)
+    eigval, eigvec = np.linalg.eigh(Gamma)
+    V = eigvec.T  # = inv(eigvec), since Gamma is symmetric
+    scale = 1.0 / np.sqrt(eigval)
+    return (scale[:, None] * (V @ Beta @ V.T)) * scale[None, :]
 
-    return float(np.sum(S_i))
+
+def _mode_entropies(BetaPrime):
+
+    """Per-mode entropies from the eigenvalues of Beta'."""
+
+    beta_i = np.real(np.linalg.eigvals(BetaPrime))
+    xi = np.real(beta_i / (1 + np.sqrt(1 - beta_i ** 2 + 0j)))
+
+    S = np.zeros_like(xi)
+    positive = xi > 0
+    x = xi[positive]
+    S[positive] = -np.log(1 - x) - x * np.log(x) / (1 - x)
+    return S
 
 
 def entropy_from_K(K, n_b):
-    """'Route 1': derive Omega = sqrt(K) from the coupling matrix K, then
+
+    """'Option 1': derive Omega = sqrt(K) from the coupling matrix K, then
     hand off to entropy_from_Omega."""
+
     eigval, eigvec = np.linalg.eigh(K)
     sqrt_eigval = np.sqrt(eigval)
     Omega = (eigvec * sqrt_eigval) @ eigvec.T  # sqrt(K), symmetric
@@ -80,9 +105,11 @@ def entropy_from_K(K, n_b):
 
 
 def entropy_from_full_P(P_full, n_b):
-    """'Route 2': the lattice provides the full-lattice momentum
+
+    """'Option 2': the lattice provides the full-lattice momentum
     correlator P directly. Omega = 2P (since P = (1/2)K^{1/2} = (1/2)Omega
     in the construction this generalizes), so Omega is recovered without
     ever building K."""
+
     Omega = 2.0 * P_full
     return entropy_from_Omega(Omega, n_b)
