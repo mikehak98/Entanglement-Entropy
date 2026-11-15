@@ -1,7 +1,7 @@
 """
-2+1D radial lattice for a disk region (Casini-Huerta construction).
-K depends on the angular momentum quantum number m; the m and -m sectors
-are identical, so m > 0 contributes with weight 2, m = 0 with weight 1.
+2+1D radial lattice: K depends on the angular momentum quantum number m; 
+the m and -m sectors are identical, so m > 0 contributes with weight 2, 
+m = 0 with weight 1. The derivation of the coupling matrix is found in [...].
 """
 
 import numpy as np
@@ -31,6 +31,6 @@ def degeneracy(qn):
 
 
 def quantum_numbers(qn_max):
-    """m = 0 .. qn_max-1, with the m>0 doubling for the +/-m degeneracy."""
+    """m in [0, qn_max-1], with the m>0 modes doubling because of +/-m degeneracy."""
     for m in range(qn_max):
         yield m, degeneracy(m)

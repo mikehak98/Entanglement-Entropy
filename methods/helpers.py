@@ -29,8 +29,10 @@ def _whitened_beta(Beta, Gamma):
 
 def _mode_entropies(BetaPrime):
     """Per-mode entropies from the eigenvalues of Beta'."""
-    beta_i = np.real(np.linalg.eigvals(BetaPrime))
-    xi = np.real(beta_i / (1 + np.sqrt(1 - beta_i ** 2 + 0j)))
+    beta_i = np.real(np.linalg.eigvals(BetaPrime)) # eigvals of Beta' are real, but numerical
+                                                   # noise can produce a small imaginary part
+    #xi = np.real(beta_i / (1 + np.sqrt(1 - beta_i ** 2 + 0j))) 
+    xi = np.real(beta_i / (1 + np.sqrt(1 - beta_i ** 2)))
 
     S = np.zeros_like(xi)
     positive = xi > 0
