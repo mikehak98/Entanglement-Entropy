@@ -1,48 +1,13 @@
 """
-Translated from EE_calculation_square_lattice.nb.
+2+1D lattice: since the lattice is taken as a square grid, the 2D problem
+is not reduced to a 1D chain; there is no dimensional reduction of any
+kind.
 
-This module is self-contained and belongs to a genuinely different family
-from lattices/chain_1d.py, continuum_1d.py, and closed_form_1d.py. Those
-three all solve the SAME reduced problem -- the 1+1D radial/chain system
-left over after the other dimensions have already been integrated out
-(that's what makes them three interchangeable "routes" to one answer) --
-whereas this module works with the RAW, un-reduced 2D square lattice
-directly, site by site, with no dimensional reduction of any kind. The
-two are not different routes to the same computation; they are different
-computations, for different physical setups. (lattices/disk_2d.py does
-reduce a 2D problem, via an angular-momentum decomposition into decoupled
-1D radial chains -- this module deliberately does NOT do that.)
-
-Given a precomputed, translation-invariant correlator TABLE (X_table,
-P_table) -- where table[dx, dy] is the position/momentum correlator
-between two lattice sites separated by (dx, dy) -- this module looks up
-the reduced covariance matrix for an ARBITRARY finite region of the 2D
-square lattice (any shape, not just square or disk) and applies the
-standard Cassini entropy formula directly. There is no angular
-decomposition and no quantum-number sum at all here.
-
-Table indexing note: the original notebook indexes its (1-indexed)
-Mathematica tables as X[[Abs[dx]+1, Abs[dy]+1]]. Here, with a plain
-0-indexed numpy array where row/column 0 already corresponds to
-separation 0, the "+1" is dropped -- table[dx, dy] directly.
-
-X_table / P_table can be supplied two ways:
-  - externally (e.g. loaded from the same .dat files the original
-    notebook imported) via set_tables(X_table, P_table) directly, or
-  - computed here via compute_tables(...) / use_computed_tables(...),
-    translated directly from your test_X_square.py / test_P_square.py
-    -- a standalone 2D dispersion-integral computation specific to this
-    direct square-lattice construction (see compute_tables' docstring).
-
-KIND = 'reduced_XP': like closed_form_1d.py, this lattice has no notion
-of a finite total system or complement region -- the tables represent an
-already-infinite lattice -- so it is only usable with methods.cassini.
-
-Note on build_reduced_XP's signature: to slot into the existing
-runner/convergence machinery unchanged, this lattice's "n_b" argument
-(as the runner sees it) IS the region itself -- an (n, 2) array of
-integer (x, y) coordinates, e.g. from square_region(n) or disk_region(r)
-below (or any custom point list) -- rather than a single size number.
+For this particular lattice, a translation-invariant correlator table is
+computed, containing position/momentum correlators between two lattice 
+sites separated by (dx, dy). This module looks up the reduced covariance 
+matrix for the arbitrary finite region of the 2D square lattice. There
+is no angular decomposition and no quantum-number sum required.
 """
 
 import numpy as np
@@ -55,10 +20,10 @@ _P_TABLE = None
 
 
 def set_tables(X_table, P_table):
-    """Register the translation-invariant correlator tables. table[dx, dy]
-    (0-indexed) gives the position (X_table) / momentum (P_table)
-    correlator between two lattice sites separated by (dx, dy), for
-    dx, dy >= 0. Call once before build_reduced_XP."""
+    """Register the correlator tables. Table(dx, dy) gives the position
+    (X_table) / momentum (P_table) correlator between two lattice sites 
+    separated by (dx, dy), for dx, dy >= 0. It should be called before 
+    using build_reduced_XP."""
     global _X_TABLE, _P_TABLE
     _X_TABLE = np.asarray(X_table, dtype=float)
     _P_TABLE = np.asarray(P_table, dtype=float)
@@ -67,37 +32,29 @@ def set_tables(X_table, P_table):
 def compute_tables(N, n_quad=400, m=0.0):
     """
     Compute the translation-invariant position/momentum correlator tables
-    for an N x N patch of the RAW 2D square lattice (no dimensional
-    reduction -- see the module docstring) of a free scalar field of
-    mass m, via 2D Gauss-Legendre quadrature of the exact 2D lattice
-    dispersion relation
+    for an N x N patch of the 2D square lattice of a free scalar field of
+    mass m, via 2D Gauss-Legendre quadrature of the exact dispersion relation
 
         omega(x, y) = sqrt(2(1 - cos x) + 2(1 - cos y) + m^2)
 
-    over the Brillouin zone x, y in [-pi, pi]. This is a standalone
-    computation, specific to this direct square-lattice construction --
-    it is not related to, and does not share code or physics with,
-    lattices/continuum_1d.py's dispersion integral (see the module
-    docstring for why). It is a direct translation of your
-    test_X_square.py / test_P_square.py, merged into one function that
-    shares the quadrature grid between the two tables:
+    over the first Brillouin zone. It can be shown that it shares the quadrature 
+    grid between the two tables [1,2]:
 
         P_table[i, j] = <pi_(0,0) pi_(i,j)>
                        = (1/(8 pi^2)) SS cos(i x) cos(j y) * omega(x,y) dx dy
         X_table[i, j] = <phi_(0,0) phi_(i,j)>
                        = (1/(8 pi^2)) SS cos(i x) cos(j y) / omega(x,y) dx dy
 
-    Both tables are evaluated for ALL (i, j) in 0..N-1 at once, via
+    Both tables are evaluated for all (i, j) in [0,N-1] at once, via
     C @ K @ C^T (C = the cos(i x) Fourier factors, K = the quadrature
-    kernel on the 2D grid) -- one pair of matrix products rather than one
-    quadrature call per (i, j) pair, which is what makes a full N x N
-    table tractable.
+    kernel on the 2D grid).
 
-    For m=0, X's integrand has an integrable singularity at (x, y) =
-    (0, 0) -- finite in 2D. Gauss-Legendre nodes never land exactly on 0,
-    so no special-case regulator is needed.
+    For the massless case, X's integrand has an integrable singularity at 
+    (x, y) = (0, 0). Gauss-Legendre nodes never land exactly on 0, so no 
+    special-case regulator is needed.
 
-    Returns (X_table, P_table), each shape (N, N), ready for set_tables().
+    Returns: 
+        (X_table, P_table) # shape (N, N)
     """
     nodes, weights = leggauss(n_quad)
     x = np.pi * nodes
@@ -121,8 +78,8 @@ def compute_tables(N, n_quad=400, m=0.0):
 
 def use_computed_tables(N, n_quad=400, m=0.0):
     """Convenience: compute_tables(...) immediately followed by
-    set_tables(...). Returns (X_table, P_table) too, in case you want to
-    inspect or save them."""
+    set_tables(...). Returns (X_table, P_table) for saving or 
+    inspection."""
     X_table, P_table = compute_tables(N, n_quad=n_quad, m=m)
     set_tables(X_table, P_table)
     return X_table, P_table
