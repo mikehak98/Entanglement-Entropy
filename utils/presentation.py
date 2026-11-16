@@ -1,33 +1,17 @@
 """
 Plotting helpers for entanglement entropy results:
 
-  - fit_area_law:            fit S(n) = a*n + b*log(n) + c
   - plot_convergence:        S vs x (N or a quantum-number cutoff) for
                               several n_b, on one axes
   - plot_convergence_pair:   the two-panel convergence figure (vs N, vs
-                              quantum-number), matching the original
-                              scripts' layout
-  - plot_final_result:       the two-panel "final result" figure: S(n_b)
-                              with its area-law fit, plus the isolated
-                              log term
+                              quantum-number)
+  - plot_final_result:       S(n_b) with the full area-law fit overlaid
+  - plot_entropy_vs_n_b:     plot one or more entropy curves versus n_b
 """
 
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.optimize import curve_fit
-
-
-def _area_law_func(n, a, b, c):
-    return a * n + b * np.log(n) + c
-
-
-def fit_area_law(n_values, S_values):
-    """Fit S(n) = a*n + b*log(n) + c (area-law + universal log term +
-    constant). Returns (popt, pcov, func) where func(n, *popt) evaluates
-    the fit."""
-    popt, pcov = curve_fit(_area_law_func, n_values, S_values)
-    return popt, pcov, _area_law_func
-
+from utils.area_law_fits import add_area_law_fit
 
 def _label_panel(ax, label):
     ax.text(-0.1, 1.1, label, transform=ax.transAxes, fontsize=16,
@@ -93,37 +77,61 @@ def plot_convergence_pair(results_N, N_range, n_b_values_N,
     return fig, axs
 
 
-def plot_final_result(n_values, S_values, fit=True, figsize=(14, 6)):
-    """Two-panel figure: (a) S(n) with a scatter of the data and, if
-    fit=True, the a*n + b*log(n) + c fit overlaid; (b) the isolated
-    b*log(n) universal term. Returns (fig, axs, popt) -- popt is None if
-    fit=False."""
+def plot_final_result(n_values, S_values, *, lattice, fit=True, figsize=(8, 6)):
+    """Plot S(n_b) and, when requested, overlay the complete area-law fit.
+
+    Returns ``(fig, ax, coefficients)``; coefficients is None if fit=False.
+    """
     n_values = np.asarray(n_values, dtype=float)
     S_values = np.asarray(S_values, dtype=float)
 
-    fig, axs = plt.subplots(1, 2, figsize=figsize)
-    for ax, label in zip(axs, ['(a)', '(b)']):
-        _label_panel(ax, label)
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.scatter(n_values, S_values, s=10, alpha=0.5, label='data')
+    ax.set_xlabel('$n_b$')
+    ax.set_ylabel('$S$')
+    ax.grid(True)
 
-    axs[0].scatter(n_values, S_values, s=10, alpha=0.5, label='data')
-    axs[0].set_xlabel('$n$')
-    axs[0].set_ylabel('$S$')
-    axs[0].grid(True)
-
-    popt = None
+    coefficients = None
     if fit:
-        popt, pcov, func = fit_area_law(n_values, S_values)
-        axs[0].plot(n_values, func(n_values, *popt), 'r-', label='Fitted curve')
-        print("Optimal parameters: a=%5.3f, b=%5.3f, c=%5.3f" % tuple(popt))
+        coefficients, _ = add_area_law_fit(
+            ax, n_values, S_values, lattice, label="Area-law fit"
+        )
 
-        axs[1].scatter(n_values, popt[1] * np.log(n_values), s=10, alpha=0.5, label='data')
-        axs[1].set_xlabel('$n$')
-        axs[1].set_ylabel(r'$\Delta S_{\log}$')
-        axs[1].legend()
-        axs[1].grid(True)
-    else:
-        axs[1].axis('off')
-
-    axs[0].legend()
+    ax.legend()
     plt.tight_layout()
-    return fig, axs, popt
+    return fig, ax, coefficients
+
+
+def plot_entropy_vs_n_b(n_b_values, series, title=None, figsize=(8, 6), ax=None):
+    """Plot one or more S(n_b) curves.
+
+    ``series`` maps legend labels to entropy sequences aligned with
+    ``n_b_values``. Returns ``(fig, ax)`` when creating a figure, or
+    ``(None, ax)`` when an axes is supplied.
+    """
+    n_b_values = list(n_b_values)
+    own_fig = ax is None
+    if own_fig:
+        fig, ax = plt.subplots(figsize=figsize)
+    else:
+        fig = None
+
+    for label, entropy_values in series.items():
+        values = np.asarray(entropy_values, dtype=float)
+        if len(values) != len(n_b_values):
+            raise ValueError(
+                f"Series {label!r} has {len(values)} values for "
+                f"{len(n_b_values)} n_b values."
+            )
+        ax.plot(n_b_values, values, marker='o', label=label)
+
+    ax.set_xlabel(r'$n_b$')
+    ax.set_ylabel('$S$')
+    if title:
+        ax.set_title(title)
+    ax.grid(True, alpha=0.3)
+    if series:
+        ax.legend()
+    if own_fig:
+        fig.tight_layout()
+    return fig, ax

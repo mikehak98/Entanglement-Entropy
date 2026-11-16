@@ -1,14 +1,14 @@
 """
 Convergence checking for a chosen lattice/method configuration:
 
-  - convergence_in_N:    S(N, n_b) over a range of N, at fixed qn_max --
-                          checks the lattice-size truncation is safe
+  - convergence_in_N:    S(N, n_b) over a range of N, at fixed qn_max.
+                         Checks if the lattice-size truncation is safe
   - convergence_in_qn:   per-quantum-number contribution to S, over a
-                          range of qn, at fixed N -- checks the
+                          range of qn, at fixed N. Checks if the
                           quantum-number cutoff (qn_max) is safe
 
   - find_cutoff:          generic epsilon-threshold cutoff selector,
-                          operating on any (x, y) sequence
+                          operating on any (x, y) sequence (in helpers)
   - suggest_N_cutoff:     applies find_cutoff to a convergence_in_N sweep,
                           across all requested n_b at once
   - suggest_qn_cutoff:    applies find_cutoff to a convergence_in_qn
@@ -17,29 +17,28 @@ Convergence checking for a chosen lattice/method configuration:
   - compute_entropy_auto_qn: entropy and selected cutoff in one bounded pass
   - compute_entropy_auto_N: entropy and selected N in one bounded pass
   - check_N_convergence:  check whether a manually selected N is adequate
-
-The cutoff selectors don't replace looking at the plots (presentation.py
-can mark the suggested cutoff on them) -- they just turn "does this look
-flat yet?" into a reproducible, adjustable numeric criterion, governed by
-a tolerance epsilon that you choose. find_qn_cutoff uses an empirical
-tail-window criterion and does not provide a rigorous bound on the
-infinite remainder.
 """
 
 import numpy as np
 
 from utils.runner import compute_entropy, _entropy_for_qn
+from utils.helpers_util import (_n_b_size, _first_stable_N_index, 
+                                _validate_N_scan, find_cutoff)
 
 
 def convergence_in_N(lattice, method, N_range, n_b_values, qn_max):
-    """S(N, n_b) for each N in N_range and each n_b in n_b_values, at
-    fixed qn_max. Returns {N: {n_b: S}}.
+    """
+    S(N, n_b) for each N in N_range and each n_b in n_b_values, at
+    fixed qn_max.
 
-    Use this to check that results have stabilized against the lattice
+    This functions checks that results have stabilized against the lattice
     truncation N. For a KIND='reduced_XP' lattice, N is ignored by
-    construction, so this will (correctly, if unexcitingly) return the
-    same S for every N -- a trivial confirmation that the result has no
-    lattice-size dependence at all."""
+    construction, so this will return a constant S for every N.
+
+    Returns
+    -------
+    {N: {n_b: S}}
+    """
     results = {}
     for N in N_range:
         results[N] = {
@@ -50,19 +49,21 @@ def convergence_in_N(lattice, method, N_range, n_b_values, qn_max):
 
 
 def convergence_in_qn(lattice, method, N, n_b_values, qn_range):
-    """The individual (weighted) contribution of each quantum number qn
-    in qn_range, for each n_b in n_b_values, at fixed N. Returns
-    {qn: {n_b: contribution}} -- NOT a cumulative sum.
+    """
+    The individual (weighted) contribution of each quantum number qn
+    in qn_range, for each n_b in n_b_values, at fixed N.
 
-    Use this to check that contributions are decaying by the time qn
-    reaches the top of qn_range -- i.e. that a qn_max cutoff there is
-    safe to use in compute_entropy / convergence_in_N. Not meaningful
-    for lattices with no extra quantum number (chain_1d, continuum_1d,
-    closed_form_1d) -- there quantum_numbers always yields a single term
-    regardless of qn_range."""
+    This function checks that contributions are decaying by the time qn
+    reaches the top of qn_range, i.e. that the selected qn_max cutoff is
+    safe to use in compute_entropy / convergence_in_N.
+    
+    Returns
+    -------
+    {qn: {n_b: contribution}}
+    """
     results = {}
     for qn in qn_range:
-        weight = lattice.degeneracy(qn)
+        weight = lattice.degeneracy(qn) # computes multiplicity of the quantum number
         results[qn] = {
             n_b: weight * _entropy_for_qn(lattice, method, N, n_b, qn)
             for n_b in n_b_values
@@ -79,13 +80,14 @@ def compute_entropy_auto_qn(
     max_qn=1000,
     consecutive=5,
 ):
-    """Return ``(entropy, qn_max)`` using an empirical tail-window test.
-
+    """
     The weighted contributions must be non-increasing across the last
     ``consecutive`` modes, and their absolute sum must be below ``epsilon``.
-    This is a practical convergence heuristic, not a rigorous bound on the
-    infinite remainder. Raises RuntimeError if no cutoff is found before
-    ``max_qn``.
+    Raises RuntimeError if no cutoff is found before ``max_qn``.
+
+    Returns
+    -------
+    ``(entropy, qn_max)`` using an empirical tail-window test.
     """
     if epsilon <= 0:
         raise ValueError("epsilon must be positive")
@@ -131,7 +133,15 @@ def find_qn_cutoff(
     max_qn=1000,
     consecutive=5,
 ):
-    """Find an exclusive qn_max using the bounded empirical tail-window test."""
+    """
+    Find an exclusive qn_max using the bounded empirical tail-window test.
+    
+    Returns
+    -------
+    The first qn_max such that the last `consecutive` contributions are
+    non-increasing and their absolute sum is below `epsilon`. Returns None if
+    no such qn_max is found below `max_qn`.
+    """
     _, qn_max = compute_entropy_auto_qn(
         lattice,
         method,
@@ -142,90 +152,6 @@ def find_qn_cutoff(
         consecutive=consecutive,
     )
     return qn_max
-
-
-def find_cutoff(x_values, y_values, epsilon, mode='diff', consecutive=1):
-    """
-    Generic epsilon-threshold cutoff selector.
-
-    mode='diff' (the default -- suited to convergence_in_N, where y is
-    the running total S and should stop changing once converged):
-        find the smallest x_values[i] such that
-            |y[i+1] - y[i]| < epsilon
-        holds for `consecutive` consecutive steps onward (so a single
-        lucky small step doesn't trigger a premature cutoff).
-
-    mode='abs' (suited to convergence_in_qn, where y is a per-mode
-    contribution that should simply become negligible):
-        find the smallest x_values[i] such that |y[i]| < epsilon holds
-        for `consecutive` consecutive steps onward.
-
-    Returns
-    -------
-    The x value at which convergence is first achieved, or None if the
-    sequence never satisfies the criterion within the given range (in
-    which case the range should be extended).
-    """
-    y = np.asarray(y_values, dtype=float)
-    x = list(x_values)
-
-    if mode == 'diff':
-        metric = np.abs(np.diff(y))
-        offset = 1  # metric[i] corresponds to x[i+1]
-    elif mode == 'abs':
-        metric = np.abs(y)
-        offset = 0
-    else:
-        raise ValueError(f"mode must be 'diff' or 'abs', got {mode!r}")
-
-    below = metric < epsilon
-    for i in range(len(below) - consecutive + 1):
-        if below[i:i + consecutive].all():
-            return x[i + offset]
-    return None
-
-
-def _n_b_size(n_b):
-    value = np.asarray(n_b)
-    if value.ndim == 0:
-        return int(value)
-    return len(value)
-
-
-def _first_stable_N_index(entropies, epsilon, consecutive):
-    differences = np.abs(np.diff(entropies))
-    for index in range(len(differences) - consecutive + 1):
-        if np.all(differences[index:index + consecutive] < epsilon):
-            return index
-    return None
-
-
-def _validate_N_scan(lattice, n_b, start_N, max_N, N_step, consecutive):
-    if getattr(lattice, 'KIND', 'K') == 'reduced_XP':
-        raise ValueError(
-            "N convergence does not apply to KIND='reduced_XP' lattices, "
-            "which have no finite lattice-size cutoff."
-        )
-    if not isinstance(N_step, (int, np.integer)) or N_step < 1:
-        raise ValueError("N_step must be at least 1")
-    if not isinstance(consecutive, (int, np.integer)) or consecutive < 1:
-        raise ValueError("N_consecutive must be at least 1")
-
-    region_size = _n_b_size(n_b)
-    if start_N is None:
-        start_N = max(10, 2 * region_size)
-    if not isinstance(start_N, (int, np.integer)):
-        raise ValueError("Starting N must be an integer")
-    if not isinstance(max_N, (int, np.integer)):
-        raise ValueError("max_N must be an integer")
-    if start_N <= region_size:
-        raise ValueError(
-            f"Starting N ({start_N}) must be larger than region size "
-            f"n_b ({region_size})."
-        )
-    if max_N < start_N:
-        raise ValueError("max_N must be greater than or equal to starting N")
-    return int(start_N)
 
 
 def compute_entropy_auto_N(
@@ -244,15 +170,16 @@ def compute_entropy_auto_N(
     max_qn=1000,
     qn_consecutive=5,
 ):
-    """Return ``(entropy, N)`` at the first empirically converged lattice size.
-
+    """
     N is sampled from ``min_N`` (or ``max(10, 2*n_b)``) through ``max_N``
     in steps of ``N_step``. Convergence means ``consecutive`` adjacent
-    entropy differences are each smaller than ``epsilon``. This is a
-    numerical stability check over the sampled sizes, not a rigorous
-    error bound.
+    entropy differences are each smaller than ``epsilon``. This implements
+    a numerical stability check over the sampled sizes.
+
+    Returns
+    -------
+    ``(entropy, N)`` at the first empirically converged lattice size.
     """
-    from utils.runner import compute_entropy
 
     start_N = _validate_N_scan(
         lattice, n_b, min_N, max_N, N_step, consecutive
@@ -300,11 +227,16 @@ def check_N_convergence(
     max_qn=1000,
     qn_consecutive=5,
 ):
-    """Check whether a manually selected N is empirically converged.
+    """
+    Checks whether a manually selected lattice size N has empirically converged
+    based on a pre-selected or computed cutoff value.
 
-    Returns a report containing ``converged``, the first suggested cutoff,
-    sampled N values, entropies, and adjacent differences. ``converged`` is
-    true only when the first suggested cutoff equals the supplied N.
+    Returns
+    -------
+    A report containing ``converged`` (True / False) , the first 
+    suggested cutoff (if ``converged``= False), sampled N values, entropies, and 
+    adjacent differences. ``converged`` is true only when the first suggested cutoff 
+    equals the supplied N.
     """
 
     if N is None:
@@ -347,17 +279,15 @@ def check_N_convergence(
 def suggest_N_cutoff(results_N, N_range, n_b_values, epsilon, consecutive=1):
     """
     Apply find_cutoff (mode='diff') to a convergence_in_N sweep, for each
-    n_b in n_b_values independently, then take the most conservative
-    (largest) of those as the overall suggested N cutoff -- since the
-    lattice must be large enough to have converged for every n_b you
-    care about, not just the smallest one.
+    n_b in n_b_values independently, then take the largest of the suggested
+    N cutoffs, so that the lattice is large enough for each n_b to converge.
 
     Returns
     -------
     (overall_cutoff, per_n_b_cutoffs) where overall_cutoff is the largest
     of the per-n_b cutoffs (or None if any n_b never converged within
-    N_range), and per_n_b_cutoffs is a {n_b: cutoff_or_None} dict so you
-    can see which n_b (if any) is the limiting one.
+    N_range), and per_n_b_cutoffs is a {n_b: cutoff_or_None} dict so the
+    limiting n_b can be identified.
     """
     N_list = list(N_range)
     per_n_b = {}
@@ -373,16 +303,13 @@ def suggest_N_cutoff(results_N, N_range, n_b_values, epsilon, consecutive=1):
 def suggest_qn_cutoff(results_qn, qn_range, n_b_values, epsilon, consecutive=1):
     """
     Apply find_cutoff (mode='abs') to a convergence_in_qn sweep, for each
-    n_b in n_b_values independently, then take the most conservative
-    (largest) of those as the overall suggested qn_max cutoff.
+    n_b in n_b_values independently, then take the largest of the suggested
+    qn_max cutoffs.
 
     Returns
     -------
-    (overall_cutoff, per_n_b_cutoffs) -- same shape as suggest_N_cutoff.
-    overall_cutoff + 1 is a natural choice to pass as qn_max downstream
-    (since quantum_numbers(qn_max) sweeps qn = 0 .. qn_max-1, you usually
-    want to include the qn at which the contribution first became
-    negligible, not stop just before it).
+    (overall_cutoff, per_n_b_cutoffs)
+    pass overall_cutoff + 1 as a safe qn_max downstream
     """
     qn_list = list(qn_range)
     per_n_b = {}

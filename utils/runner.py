@@ -1,36 +1,36 @@
 """
-Ties a lattice module (defines the geometry/construction route) together
-with a method module (defines how entropy is extracted), and provides
-the two core entropy computations:
+The runner ties a lattice module (defines the geometry, construction route
+and therefore Hamiltonian) together with a method module (defines how entropy 
+is extracted), and provides the two core entropy computations:
 
   - compute_entropy:      total S for one (N, n_b), summed over quantum
-                           numbers up to qn_max; supports auto_qn, auto_N,
-                           and manual-N convergence checks
-  - entropy_vs_n_b:       S(n_b) for a range of n_b, at fixed N and qn_max
-                           -- this is the "final result" sweep
+                          numbers up to qn_max; supports an automated 
+                          convergence check/search through auto_qn, auto_N,
+                          and manual-N convergence checks
 
-Convergence sweeps and automatic cutoff selection live in convergence.py,
+  - entropy_vs_n_b:       S(n_b) for a range of n_b, at fixed N and qn_max; 
+                          supports an automated convergence check/search 
+                          through auto_qn / auto_N. This is the "final result" 
+                          sweep.
+
+Convergence sweeps and automatic cutoff selection are filed in convergence.py,
 built on top of _entropy_for_qn / compute_entropy from this module.
-Plotting lives in presentation.py.
+Plotting solely lives in presentation.py.
 
 Lattices can take one of three forms, declared via a module-level KIND
 attribute (see lattices/*.py for concrete examples):
 
-  KIND = 'K'          -- build_K(N, qn) returns a coupling matrix. Works
-                          with both methods.cassini and methods.srednicki.
+  KIND = 'K'           -- build_K(N, qn) returns a coupling matrix. Works
+                          with both block-decomposition and covariance
+                          matrix methods.
   KIND = 'full_P'      -- build_full_P(N, qn) returns the full-lattice
-                          momentum correlator directly (no K ever built).
-                          Works with both methods, via their
-                          entropy_from_full_P (cassini also derives X
-                          internally via X = (1/4)P^-1).
+                          momentum correlator directly (no K is constructed).
+                          Works with both methods, via the entropy_from_full_P
+                          function.
   KIND = 'reduced_XP'  -- build_reduced_XP(n_b, qn) returns the entangling
                           region's covariance directly; N is accepted for
-                          interface uniformity but ignored (there is no
-                          lattice truncation to speak of). Only works with
-                          methods.cassini (methods.srednicki needs a
-                          complement region to trace out, which this kind
-                          of lattice has no notion of, and raises a clear
-                          error if asked to run on one).
+                          interface uniformity but ignored (since N -> infinity,
+                          there is no lattice truncation). 
 
 A lattice with no extra quantum number (e.g. chain_1d, continuum_1d,
 closed_form_1d) works transparently: quantum_numbers(qn_max) yields a
@@ -40,37 +40,7 @@ single (None, 1.0) term regardless of qn_max.
 import warnings
 
 import numpy as np
-
-
-def _entropy_for_qn(lattice, method, N, n_b, qn):
-    """Dispatches to the right method entry point based on the lattice's
-    KIND. Raises a clear, actionable error for incompatible combinations
-    rather than an opaque AttributeError."""
-    kind = getattr(lattice, 'KIND', 'K')
-
-    if kind == 'K':
-        K = lattice.build_K(N, qn)
-        return method.entropy_from_K(K, n_b)
-
-    elif kind == 'full_P':
-        P_full = lattice.build_full_P(N, qn)
-        return method.entropy_from_full_P(P_full, n_b)
-
-    elif kind == 'reduced_XP':
-        X_r, P_r = lattice.build_reduced_XP(n_b, qn)  # N ignored -- no truncation here
-        if not hasattr(method, 'entropy_from_reduced_XP'):
-            raise NotImplementedError(
-                f"'{method.__name__}' cannot be used with this lattice: it needs "
-                f"access to a finite system's complement region to trace it out, "
-                f"but this lattice (KIND='reduced_XP') only provides the entangling "
-                f"region's covariance directly, with no complement to speak of "
-                f"(it represents an already-taken continuum limit). Use "
-                f"methods.cassini instead."
-            )
-        return method.entropy_from_reduced_XP(X_r, P_r)
-
-    else:
-        raise ValueError(f"Unknown lattice KIND: {kind!r}")
+from utils.helpers_util import _entropy_for_qn
 
 
 def compute_entropy(
@@ -80,33 +50,39 @@ def compute_entropy(
     n_b=None,
     qn_max=None,
     *,
-    auto_qn=False,
+    auto_qn=False, # set to True for automated qn_max selection
     qn_tolerance=1e-8,
     max_qn=1000,
     qn_consecutive=5,
-    auto_N=False,
-    check_N=False,
+    auto_N=False, # set to True for automated N_max selection
+    check_N=False, # set to True to check a manually supplied N for convergence
     N_tolerance=1e-6,
-    max_N=None,
+    max_N=None, # maximum lattice size is also used in automated search
     N_step=10,
     N_consecutive=2,
 ):
     """Total entanglement entropy S for region size n_b on a lattice of
-    size N (ignored for KIND='reduced_XP' lattices), summing the
-    (weighted) contributions of all quantum numbers up to qn_max.
+    size N (ignored for KIND='reduced_XP' lattices, which are N -> infinity
+    by default), summing the (weighted) contributions of all quantum numbers 
+    up to qn_max.
 
-    Set ``auto_qn=True`` to select a bounded empirical cutoff when qn_max
-    is omitted. ``qn_tolerance``, ``max_qn``, and ``qn_consecutive`` are
-    passed to convergence.find_qn_cutoff. The cutoff search applies only
-    to lattices with an actual quantum number; single-sector lattices
+    Set ``auto_qn=True`` to automatically select a bounded empirical cutoff 
+    when qn_max is omitted. ``qn_tolerance``, ``max_qn``, and ``qn_consecutive`` 
+    are passed to convergence.find_qn_cutoff. The cutoff search applies only
+    to lattices with a non-zero quantum number; single-sector lattices
     continue to work with qn_max=None.
 
-    Set ``auto_N=True`` to choose a lattice size from a bounded numerical
-    convergence scan. N, if provided, is the scan's starting lower bound;
-    otherwise it starts at max(10, 2*n_b). ``check_N=True`` instead checks
+    Set ``auto_N=True`` to automatically choose a lattice size from a bounded 
+    numerical convergence scan. N, if provided, is the scan's starting lower 
+    bound; otherwise it starts at max(10, 2*n_b). ``check_N=True`` instead checks
     a manually supplied N against larger sizes and warns if it does not
-    meet ``N_tolerance``. These options require a finite KIND='K' or
-    KIND='full_P' lattice and are mutually exclusive.
+    meet the ``N_tolerance`` convergence criterion. These options require a finite 
+    KIND='K' or KIND='full_P' lattice and are mutually exclusive.
+
+    Returns:
+    -------
+    The total entanglement entropy S(n_b) for the given lattice, method, and
+    parameters.
     """
     if n_b is None:
         raise ValueError("n_b must be specified")
@@ -213,10 +189,29 @@ def entropy_vs_n_b(
     N_step=10,
     N_consecutive=2,
 ):
-    """S(n_b) for each n_b in n_b_values, at fixed N and qn_max.
+    """
+    S(n_b) for each n_b in n_b_values, at fixed N and qn_max.
     Returns a numpy array aligned with n_b_values. With auto_N=True, it
     selects a converged size for each region and evaluates all results at
-    the largest selected N so the sweep uses one common lattice size."""
+    the largest selected N so the sweep uses one common lattice size.
+    
+    Set ``auto_qn=True`` to automatically select a bounded empirical cutoff 
+    when qn_max is omitted. ``qn_tolerance``, ``max_qn``, and ``qn_consecutive`` 
+    are passed to convergence.find_qn_cutoff. The cutoff search applies only
+    to lattices with a non-zero quantum number; single-sector lattices
+    continue to work with qn_max=None.
+    
+    Set ``auto_N=True`` to automatically choose a lattice size from a bounded 
+    numerical convergence scan. N, if provided, is the scan's starting lower 
+    bound; otherwise it starts at max(10, 2*n_b). ``check_N=True`` instead checks
+    a manually supplied N against larger sizes and warns if it does not
+    meet the ``N_tolerance`` convergence criterion. These options require a finite 
+    KIND='K' or KIND='full_P' lattice and are mutually exclusive.
+
+    Returns:
+    -------
+    A numpy array of S(n_b) values corresponding to the input n_b_values.
+    """
     if n_b_values is None:
         raise ValueError("n_b_values must be specified")
     n_b_values = list(n_b_values)
