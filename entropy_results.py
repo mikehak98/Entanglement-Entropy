@@ -1,4 +1,10 @@
-"""Plot entropy versus region size for each configured lattice/method pair."""
+"""
+Plot entropy versus region size for each configured lattice/method pair.
+Used for the generation of entropy plots in line with [...]; see folder 
+``figures`` for the output plots. Note that a complete description of the 
+API is given in the README and the tutorial notebook, and the code here is 
+not intended to be a general-purpose interface.
+"""
 
 from pathlib import Path
 
@@ -39,30 +45,46 @@ LATTICE_TITLE_SUFFIXES = {
     continuum_1d: "(continuum)",
 }
 
-# Each row is (lattice, method, N, max_n_b, qn_max).
+# Each row is (lattice, method, N, max_n_b, qn_max, region_shape).
 # N is None for the closed-form lattice, where it is not used.
-# For square_lattice_2d, N is the correlator-table extent.
+# For square_lattice_2d, region_shape is "square" or "disk"; N is the
+# minimum correlator-table extent and is enlarged if the chosen region needs it.
 RUNS = (
-    (chain_1d, cov_matrix_methods, 500, 100, None),
-    (chain_1d, block_decomp_method, 500, 100, None),
-    (closed_form_1d, cov_matrix_methods, None, 100, None),
-    #(continuum_1d, cov_matrix_methods, 100, 30, None),
-    #(continuum_1d, block_decomp_method, 100, 30, None),
-    #(disk_2d, cov_matrix_methods, 100, 30, 10),
-    #(disk_2d, block_decomp_method, 100, 30, 10),
-    #(radial_3d, cov_matrix_methods, 500, 100, 200),
-    #(radial_3d, block_decomp_method, 500, 100, 200),
-    #(square_lattice_2d, cov_matrix_methods, 10, 10, None),
+    (chain_1d, cov_matrix_methods, 500, 100, None, None),
+    (chain_1d, block_decomp_method, 500, 100, None, None),
+    (closed_form_1d, cov_matrix_methods, None, 100, None, None),
+    #(continuum_1d, cov_matrix_methods, 60, 20, None, None),
+    #(continuum_1d, block_decomp_method, 60, 20, None, None),
+    (disk_2d, cov_matrix_methods, 150, 30, 150, None),
+    (disk_2d, block_decomp_method, 150, 30, 150, None),
+    (radial_3d, cov_matrix_methods, 300, 100, 800, None),
+    (radial_3d, block_decomp_method, 300, 100, 800, None),
+    (square_lattice_2d, cov_matrix_methods, 30, 30, None, "square"),
+    (square_lattice_2d, cov_matrix_methods, 30, 30, None, "disk"),
 )
 
 
 def main():
     figures_dir = Path(__file__).parent / "figures"
-    for lattice, method, N, max_n_b, qn_max in RUNS:
+    for lattice, method, N, max_n_b, qn_max, region_shape in RUNS:
         n_b_values = list(range(2, max_n_b + 1))
         if lattice is square_lattice_2d:
-            square_lattice_2d.use_computed_tables(N)
-            regions = [square_lattice_2d.square_region(n) for n in n_b_values]
+            region_builders = {
+                "square": square_lattice_2d.square_region,
+                "disk": square_lattice_2d.disk_region,
+            }
+            if region_shape not in region_builders:
+                raise ValueError(
+                    "square_lattice_2d runs require region_shape='square' "
+                    "or 'disk'"
+                )
+            regions = [
+                region_builders[region_shape](n) for n in n_b_values
+            ]
+            needed_extent = (
+                max_n_b if region_shape == "square" else 2 * max_n_b + 1
+            )
+            square_lattice_2d.use_computed_tables(max(N, needed_extent))
         else:
             regions = n_b_values
 
@@ -71,6 +93,8 @@ def main():
         )
         label = f"{METHOD_LABELS[method]} {DIMENSIONS[lattice]}"
         title = f"Entropy versus region size: {label}"
+        if lattice is square_lattice_2d:
+            title = f"{title} ({region_shape})"
         if lattice in LATTICE_TITLE_SUFFIXES:
             title = f"{title} {LATTICE_TITLE_SUFFIXES[lattice]}"
         figure, axes = plot_entropy_vs_n_b(
@@ -84,8 +108,11 @@ def main():
         axes.legend()
         lattice_dir = figures_dir / lattice.__name__.rsplit(".", 1)[-1]
         lattice_dir.mkdir(parents=True, exist_ok=True)
+        plot_name = label.lower().replace(" ", "_")
+        if lattice is square_lattice_2d:
+            plot_name = f"{plot_name}_{region_shape}"
         figure.savefig(
-            lattice_dir / f"{label.lower().replace(' ', '_')}.png",
+            lattice_dir / f"{plot_name}.png",
             dpi=160,
         )
         plt.close(figure)
