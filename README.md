@@ -72,7 +72,24 @@ See the notebook for quantum-number sectors, alternate lattice kinds, both entro
 
 ## Validation and examples
 
-The `tests/` directory currently contains no Python test files, so there is no automated test suite to run in this checkout. `tutorial/tutorial.ipynb` and `entropy_results.py` provide executable workflows and examples.
+Install the test dependency and run the suite from the repository root:
+
+```bash
+python -m pip install -e ".[test]"
+python -m pytest
+```
+
+The suite covers lattice construction, both entropy methods, runner dispatch and sector weights, convergence utilities, input validation, and numerical references. The [`tutorial/tutorial.ipynb`](tutorial/tutorial.ipynb) and [`entropy_results.py`](entropy_results.py) also provide executable workflows and examples.
+
+## Continuous integration
+
+GitHub Actions runs three workflows on every push and pull request (and supports manual runs through `workflow_dispatch`):
+
+- **Tests** ([`tests.yml`](.github/workflows/tests.yml)) installs the package with its test extra and runs pytest on Python 3.10–3.13.
+- **Code quality** ([`quality.yml`](.github/workflows/quality.yml)) runs Ruff lint checks and verifies test formatting without modifying files.
+- **Package build** ([`build.yml`](.github/workflows/build.yml)) builds a wheel and source distribution, then checks them with Twine.
+
+All workflows use read-only repository permissions and do not publish packages.
 
 ## Project status
 

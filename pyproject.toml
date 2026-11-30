@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "entanglement-entropy"
+version = "0.1.0"
+description = "Numerical tools for lattice entanglement-entropy calculations."
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "numpy",
+    "scipy",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+notebook = ["jupyter"]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["lattices", "methods", "utils"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "numerical: numerical-reference or convergence checks",
+    "slow: tests that are too expensive for the default fast test run",
+]
