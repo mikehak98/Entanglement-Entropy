@@ -1,16 +1,18 @@
 # Python cache files
 __pycache__/
 *.py[cod]
-*$py.class
 
 # Virtual environments
 .venv/
 venv/
 env/
 
-# Testing and coverage
+# Test, coverage, and lint caches
 .pytest_cache/
+.ruff_cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 
 # Jupyter Notebook
@@ -26,3 +28,9 @@ dist/
 
 # Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db
