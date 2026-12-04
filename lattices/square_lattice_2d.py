@@ -127,8 +127,7 @@ def quantum_numbers(qn_max=None):
 
 
 def square_region(n):
-    """n x n square sublattice: all (x, y) with x, y in 0..n-1.
-    Translated from squarelat[n_] (Flatten[Table[{i-1,j-1}, ...]])."""
+    """n x n square sublattice: all (x, y) with x, y in 0..n-1."""
     xs, ys = np.meshgrid(np.arange(n), np.arange(n), indexing='ij')
     return np.column_stack([xs.ravel(), ys.ravel()])
 
