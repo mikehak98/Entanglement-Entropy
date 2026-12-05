@@ -29,11 +29,9 @@ The package requires:
 
 ### User installation
 If you already have working installations of NumPy and SciPy, just install the package using `pip`:
-
-'''python
+```bash
 pip install git+https://github.com/mikehak98/Entanglement-Entropy
-'''
-
+```
 Running the tutorial notebook requires Jupyter to be installed as well.
 
 A more detailed installation instruction can be found in the documentation. 
@@ -45,14 +43,12 @@ Detailed guidelines for development, contributing and testing can be found in th
 
 ## Citation
 In case you use decide to this package in a scientific publication (either for research or visualisation purposes), please consider citing the thesis this work was based on
-
-'''
-@masterthesis{hakvoort2024entanglement,
-  title={Entanglement Entropy of analogue Black Holes},
-  author={Hakvoort, Mike},
-  school={Utrecht University},
-  year={2024}
+```bibtex
+@mastersthesis{hakvoort2024entanglement,
+  title  = {Entanglement Entropy of Analogue Black Holes},
+  author = {Hakvoort, Mike},
+  school = {Utrecht University},
+  year   = {2024}
 }
-'''
-
+```
 **including** the publication from which the used computational method was extracted (see the start of this file).
