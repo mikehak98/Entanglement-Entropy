@@ -1,96 +1,53 @@
-# Entanglement Entropy
+# Entanglement Entropy in Free Scalar Fields Theories
+A Python package for the numerical calculation of entanglement entropy in discretized free massless scalar field theories. The package provides multiple computational approaches, including covariance-matrix and block-decomposition based methods, alongside a collection of lattice models in different geometries.
 
-Numerical research software for investigating analogue black-hole Hawking radiation and entanglement entropy.
+Designed with modularity and extensibility in mind, it allows users to readily combine existing methods and lattice models, as well as implement their own.
 
-## Motivation and scientific context
+## Motivation for the package
+The works of Bombelli et al. (1986) and Srednicki (1993) made groundbreaking contributions to establishing what is now known as the area law of entanglement entropy. Furthermore, they introduced intuitive computational frameworks for calculating entanglement entropy in quantum field theories, particularly for free scalar fields. Subsequent work by Casini and Huerta (2009) further systematized these approaches, highlighting how entanglement entropy can be expressed in terms of two-point correlation functions (propagators), while also investigating universal subleading contributions and their dependence on spatial geometry. 
 
-<!-- Add the project motivation and links to the papers -->
+My master's thesis (M. Hakvoort, 2024), while originally being more analytical in nature, came to rely strongly on the computational approaches discussed in the mentioned papers. However, to the best of my knowledge, none of the methods are publicly available, and the few available snippets are written for Mathematica.This package therefore aims to make both approaches accessible in Python for massless free scalar fields, providing a modular and extensible computational framework in which *both* different methods can be readily implemented, run and compared. The accompanying documentation and tutorial notebook demonstrate how to apply the various methods to different lattice models, as well as how to extend the package by introducing new lattices and computational methods.
+
 
 ## What the software provides
-
-- Lattice models in one, two, and three spatial dimensions.
-- Three lattice data routes: coupling matrices (`K`), full momentum correlators (`full_P`), and already-reduced position/momentum correlators (`reduced_XP`).
-- Covariance-matrix and block-decomposition entropy calculations where supported by the lattice representation.
-- Region-size sweeps, lattice-size and quantum-number convergence checks, and bounded automatic cutoff selection.
+The main functionality of this package can be divided into *four* distinct modules:
+- Lattice models of free scalar fields in one, two, and three spatial dimensions computing the coupling matrix and/or correlators required to compute the entanglement entropy.
+- Block-decomposition and covariance-matrix based entropy calculations where supported by the lattice representation.
+- Region-size sweeps, (automated) lattice-size and quantum-number convergence checks, and bounded automatic cutoff selection.
 - Dimension-specific area-law fitting and plotting helpers.
 
-The [tutorial notebook](tutorial/tutorial.ipynb) walks through the package workflows with runnable examples. The [documentation](docs/index.md) describes the architecture, numerical implementation, APIs, and development procedures.
+The [tutorial notebook](tutorial/tutorial.ipynb) walks through the package workflows with simple, runnable examples. The [documentation](docs/index.md) describes the overall architecture, numerical implementation, APIs, and development procedures. Note that the tutorial notebook should provide enough context for a quick start.
 
 ## Installation
 
-The project requires Python and the dependencies declared in `pyproject.toml` (NumPy, SciPy, and Matplotlib). To run the tutorial notebook, install the optional Jupyter dependency as well. From a local clone, create and activate a virtual environment, then install the project in editable mode:
+### Dependencies
+The package requires:
+- Python (>= 3.10)
+- NumPy (>= 1.21)
+- SciPy (>= 1.8)
+- Matplotlib (>= 3.5)
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e .
-```
+### User installation
+If you already have working installations of NumPy and SciPy, just install the package using `pip`:
+'''bash
+pip install git+https://github.com/mikehak98/Entanglement-Entropy
+'''
+Running the tutorial notebook requires Jupyter to be installed as well.
 
-For the notebook environment, install the optional extra with:
+A more detailed installation instruction can be found in the documentation. 
 
-```bash
-python -m pip install -e ".[notebook]"
-```
+## Development
+Detailed guidelines for development, contributing and testing can be found in the documentation.
 
-On Windows PowerShell, activate the environment with:
+**Please note**: As this package was born from my Master's thesis from a few years ago, and I am focussing on different research pursuits by now, this project is currently not my main focus. However, in case you believe to know a useful extension, want to add another method/lattice type or are interested in expanding the package in any other way, feel free to [reach out](mailto:mikehakvoort@gmail.com)!
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Editable installation makes the top-level `lattices`, `methods`, and `utils` modules importable while working on the checkout.
-
-## Quick example
-
-Run Python from the repository root (or after installing the project):
-
-```python
-from lattices import chain_1d
-from methods import cov_matrix_methods
-from utils.runner import compute_entropy
-
-entropy = compute_entropy(
-    lattice=chain_1d,
-    method=cov_matrix_methods,
-    N=100,
-    n_b=10,
-)
-print(entropy)
-```
-
-See the notebook for quantum-number sectors, alternate lattice kinds, both entropy methods, convergence options, area-law fits, and plotting.
-
-## Repository layout
-
-- `lattices/` — lattice and correlator constructions.
-- `methods/` — entropy algorithms.
-- `utils/` — runner, convergence, fitting, and plotting.
-- `tutorial/` — interactive package walkthrough.
-- `docs/` — package and developer documentation.
-- `entropy_results.py` — configured script for generating the repository's result figures.
-
-## Validation and examples
-
-Install the test dependency and run the suite from the repository root:
-
-```bash
-python -m pip install -e ".[test]"
-python -m pytest
-```
-
-The suite covers lattice construction, both entropy methods, runner dispatch and sector weights, convergence utilities, input validation, and numerical references. The [`tutorial/tutorial.ipynb`](tutorial/tutorial.ipynb) and [`entropy_results.py`](entropy_results.py) also provide executable workflows and examples.
-
-## Continuous integration
-
-GitHub Actions runs three workflows on every push and pull request (and supports manual runs through `workflow_dispatch`):
-
-- **Tests** ([`tests.yml`](.github/workflows/tests.yml)) installs the package with its test extra and runs pytest on Python 3.10–3.13.
-- **Code quality** ([`quality.yml`](.github/workflows/quality.yml)) runs Ruff lint checks and verifies test formatting without modifying files.
-- **Package build** ([`build.yml`](.github/workflows/build.yml)) builds a wheel and source distribution, then checks them with Twine.
-
-All workflows use read-only repository permissions and do not publish packages.
-
-## Project status
-
-This repository is research software. Numerical cutoff selection is empirical and should be checked for the parameters and accuracy required by a particular study. The scientific motivation and literature references will be added to the section above.
+## Citation
+In case you use decide to this package in a scientific publication (either for research or visualisation purposes), please consider citing the thesis this work was based on
+'''bash
+@article{hakvoort2024entanglement,
+  title={Entanglement Entropy of analogue Black Holes},
+  author={Hakvoort, Mike},
+  year={2024}
+}
+'''
+**including** the publication from which the used computational method was extracted (see the start of this file).
