@@ -6,7 +6,6 @@ eent/
 ├── methods/           # entropy algorithms
 ├── utils/             # runner, convergence, fitting, plotting
 ├── tests/             # pytest unit, integration, and numerical tests
-├── figures/           # generated PNG plots
 ├── tutorial/          # interactive package walkthrough
 ├── entropy_results.py # batch plot configuration
 ├── README.md          # overview and installation instructions

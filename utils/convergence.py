@@ -5,17 +5,20 @@ Convergence checking for a chosen lattice/method configuration:
                          Checks if the lattice-size truncation is safe
   - convergence_in_qn:   per-quantum-number contribution to S, over a
                           range of qn, at fixed N. Checks if the
-                          quantum-number cutoff (qn_max) is safe
+                          quantum-number cutoff (qn_max) converges
 
   - find_cutoff:          generic epsilon-threshold cutoff selector,
-                          operating on any (x, y) sequence (in helpers)
+                          operating on any (x, y) sequence (in helpers);
+                          used in convergence check functions
   - suggest_N_cutoff:     applies find_cutoff to a convergence_in_N sweep,
                           across all requested n_b at once
   - suggest_qn_cutoff:    applies find_cutoff to a convergence_in_qn
                           sweep, across all requested n_b at once
   - find_qn_cutoff:       bounded automatic cutoff search for one (N, n_b)
-  - compute_entropy_auto_qn: entropy and selected cutoff in one bounded pass
-  - compute_entropy_auto_N: entropy and selected N in one bounded pass
+
+  - compute_entropy_auto_qn: entropy and selected max qn for convergence
+                             in one bounded pass
+  - compute_entropy_auto_N: entropy and selected N_max in one bounded pass
   - check_N_convergence:  check whether a manually selected N is adequate
 """
 

@@ -1,16 +1,16 @@
-# Entanglement Entropy in Free Scalar Field Theories
-A Python package for the numerical calculation of entanglement entropy in discretized free massless scalar field theories. The package provides multiple computational approaches, including covariance-matrix and block-decomposition based methods, alongside a collection of lattice models in different geometries.
+# Entanglement Entropy in Scalar Field Theories
+A Python package for the numerical calculation of entanglement entropy in discretized quantum fields in their vacuum state. The package provides multiple computational approaches, including covariance-matrix and block-decomposition-based methods, alongside a collection of lattice models for free scalar fields in different geometries.
 
 Designed with modularity and extensibility in mind, it allows users to readily combine existing methods and lattice models, as well as implement their own.
 
 ## Motivation for the package
 The works of Bombelli et al. (1986) and Srednicki (1993) made groundbreaking contributions to establishing what is now known as the area law of entanglement entropy. Furthermore, they introduced intuitive computational frameworks for calculating entanglement entropy in quantum field theories, particularly for free scalar fields. Subsequent work by Casini and Huerta further systematized these approaches, highlighting how entanglement entropy can be expressed in terms of two-point correlation functions (propagators), while also investigating universal subleading contributions and their dependence on spatial geometry. 
 
-My master's thesis (M. Hakvoort, 2024), while originally being more analytical in nature, came to rely strongly on the computational approaches discussed in the mentioned papers. However, to the best of my knowledge, none of the codebases are publicly available, and the few accessible related snippets are written solely for Mathematica.This package therefore aims to make approaches based on these formalisms accessible in Python for massless free scalar fields, providing a modular and extensible computational framework in which *both* different methods can be readily implemented, run and compared for various lattices. In short, it implements several lattices and the following methods:
+My master's thesis (M. Hakvoort, 2024), while originally being more analytical in nature, came to rely strongly on the computational approaches discussed in the mentioned papers. However, to the best of my knowledge, none of the codebases are publicly available, and the few accessible related snippets are written solely for Mathematica.This package therefore aims to make approaches based on these formalisms accessible in Python for free scalar fields, providing a modular and extensible computational framework in which *both* different methods can be readily implemented, run and compared for various lattices. In short, it implements several lattices and the following methods:
 1. A block-decomposition style method adhering to the derivation from Srednicki (1993);
 2. Several permitted routes under the covariance-matrix based method sketched by Cassini & Huerta.
 
-The methods are designed to accept drop-in lattices (i.e. discretized fields) meeting the criteria mentioned in the docs and tutorial. Examples can be found in the documentation and tutorial notebook, as well as how to extend the package by introducing new lattices and computational methods.
+The methods are designed to accept drop-in lattices (i.e. discretized scalar fields) meeting the criteria mentioned in the docs and tutorial. Examples can be found in the documentation and tutorial notebook, as well as how to extend the package by introducing new lattices and computational methods.
 
 
 ## What the software provides
@@ -43,7 +43,7 @@ A more detailed installation instruction can be found in the documentation.
 ## Development
 Detailed guidelines for development, contributing and testing can be found in the documentation.
 
-**Please note**: As this package was born from my Master's thesis from a few years ago, and I am focussing on different research pursuits by now, this project is currently not my main focus. However, in case you believe to know a useful extension, want to add another method/lattice type or are interested in expanding the package in any other way, feel free to [reach out](mailto:mikehakvoort@gmail.com)!
+**Please note**: As this package was born from my Master's thesis from a few years ago, and I am focussing on different research pursuits by now, this project is currently not my main focus. However, in case you believe to know a useful extension, want to add another method/lattice type or are interested in expanding the package in any other way, feel free to [reach out](mailto:mikehakvoort@gmail.com) before opening a PR!
 
 ## Citation
 In case you use decide to this package in a scientific publication (either for research or visualisation purposes), please consider citing the thesis this work was based on

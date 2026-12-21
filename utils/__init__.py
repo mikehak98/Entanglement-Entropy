@@ -1,1 +1,1 @@
-"""Simulation workflows, convergence checks, fitting, and presentation."""
+"""Workflows, convergence checks, fitting, and presentation."""

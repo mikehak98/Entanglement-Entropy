@@ -35,15 +35,46 @@ def _design_matrix(lattice, n_values):
     return np.column_stack((n ** 2, np.log(n) ** 2, ones)), ("s", "c", "d")
 
 
-def fit_area_law(n_b_values, entropy_values, lattice):
+def _select_fit_points(n, entropy, frac, position):
+    if position not in ("start", "middle", "end"):
+        raise ValueError("position must be 'start', 'middle', or 'end'")
+
+    if frac is None:
+        return n, entropy
+    if (
+        isinstance(frac, (bool, np.bool_))
+        or not isinstance(frac, (int, float, np.integer, np.floating))
+        or not np.isfinite(frac)
+        or frac <= 0
+        or frac > 1
+    ):
+        raise ValueError("frac must be a finite number in the interval (0, 1]")
+
+    count = max(1, int(np.ceil(frac * n.size)))
+    if position == "start":
+        start = 0
+    elif position == "middle":
+        start = (n.size - count) // 2
+    else:
+        start = n.size - count
+    stop = start + count
+    return n[start:stop], entropy[start:stop]
+
+
+def fit_area_law(
+    n_b_values, entropy_values, lattice, *, frac=None, position="start"
+):
     """
-    Fit the lattice's specified area law by ordinary least squares.
+    Fits the area law using ordinary least squares (OLS).
+
+    If ``frac`` is None, all predicted points are used for the fit
+    (including the offset). If ``frac`` is set, it fits the ceiling of
+    ``frac * len(n_b_values)`` points selected from ``position``.
 
     Returns
     ------- 
     ``(coefficients, fitted_function)``. The coefficient mapping
-    uses ``c, d`` in 1D and ``s, c, d`` in 2D and 3D (see [3] for 
-    naming conventions).
+    uses ``c, d`` in 1D and ``s, c, d`` in 2D and 3D.
     """
     n = np.asarray(n_b_values, dtype=float)
     entropy = np.asarray(entropy_values, dtype=float)
@@ -51,9 +82,12 @@ def fit_area_law(n_b_values, entropy_values, lattice):
         raise ValueError("n_b and entropy values must be equal-length 1D sequences")
     if n.size == 0:
         raise ValueError("At least one data point is required")
+    if np.any(~np.isfinite(n)) or np.any(n <= 0):
+        raise ValueError("n_b values must be finite and positive")
     if np.any(~np.isfinite(entropy)):
         raise ValueError("entropy values must be finite")
 
+    n, entropy = _select_fit_points(n, entropy, frac, position)
     design, names = _design_matrix(lattice, n)
     if len(n) < len(names):
         raise ValueError(
@@ -74,10 +108,21 @@ def fit_area_law(n_b_values, entropy_values, lattice):
     return coefficients, fitted_function
 
 
-def add_area_law_fit(ax, n_b_values, entropy_values, lattice, label=None):
-    """Overlay the complete fitted area-law function on an axes."""
+def add_area_law_fit(
+    ax,
+    n_b_values,
+    entropy_values,
+    lattice,
+    label=None,
+    *,
+    frac=None,
+    position="start",
+):
+    """Overlay a fitted area-law function, optionally fitting selected points."""
     n = np.asarray(n_b_values, dtype=float)
-    coefficients, fitted_function = fit_area_law(n, entropy_values, lattice)
+    coefficients, fitted_function = fit_area_law(
+        n, entropy_values, lattice, frac=frac, position=position
+    )
     fit_n = np.linspace(np.min(n), np.max(n), 200)
     ax.plot(
         fit_n,
