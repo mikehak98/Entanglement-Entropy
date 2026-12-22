@@ -43,7 +43,13 @@ A more detailed installation instruction can be found in the documentation.
 ## Development
 Detailed guidelines for development, contributing and testing can be found in the documentation.
 
-**Please note**: As this package was born from my Master's thesis from a few years ago, and I am focussing on different research pursuits by now, this project is currently not my main focus. However, in case you believe to know a useful extension, want to add another method/lattice type or are interested in expanding the package in any other way, feel free to [reach out](mailto:mikehakvoort@gmail.com) before opening a PR!
+**Please note**: This package originated from my Master's thesis, 
+and my research interests have since shifted towards other areas. 
+Consequently, active development is currently limited. Nevertheless, 
+if you have an idea for a useful extension, would like to contribute 
+another method or lattice type, or are interested in expanding the 
+package in any other way, please [get in touch](mailto:mikehakvoort@gmail.com) 
+before opening a PR!
 
 ## Citation
 In case you use decide to this package in a scientific publication (either for research or visualisation purposes), please consider citing the thesis this work was based on

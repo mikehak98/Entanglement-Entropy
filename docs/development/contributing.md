@@ -2,7 +2,9 @@
 
 ## Scope
 
-The repository is primarily organised around scientific research scripts. Contributions should preserve the modular separation between lattice construction, entropy extraction, workflow orchestration, convergence diagnostics, and plotting.
+Contributions should preserve the modular separation between lattice construction, entropy extraction, workflow orchestration, convergence diagnostics, and plotting.
+
+**Please note**: While this project is currently not my main focus, I am always happy to look at ideas for extensions, remarks and fixes, and other suggestions you may have to extend or improve this package. In case you would like to contribute, please [reach out](mailto:mikehakvoort@gmail.com) and explain your suggested idea before opening a PR.
 
 ## Adding a lattice
 
