@@ -6,10 +6,12 @@
 
 """
 Covariance-matrix method for the vacuum entanglement entropy of a 
-free scalar field, as derived in [1] and [2], and reviewed in [3].
+free scalar field, as described in several papers by Casini and Huerta.
+Please see e.g. Casini and Huerta (2009) or my master's thesis Hakvoort
+(2024) for a pedagogical introduction.
 
 The ground-state position/momentum correlators (or: covariance matrices) 
-of a discretized free scalar field can be demonstrated [1,2,3] to be
+of a discretized free scalar field can be demonstrated to be
 
     X = (1/2) K^{-1/2}
     P = (1/2) K^{1/2}.
@@ -23,14 +25,6 @@ This module provides a numerical implementation to compute the entropy
 contribution either from K or P directly. Summing over quantum numbers 
 and applying degeneracy weights (e.g. doubling for m > 0, or (2l+1) in 3D) 
 is implemented by the runner.
-
-[1] H. Casini and M. Huerta, "Entanglement entropy in free quantum field
-    theory," J. Phys. A 42, 504007 (2009).
-
-[2] H. Casini, C. D. Fosco, and M. Huerta, "Entanglement and alpha entropies 
-    for a massive Dirac field in two dimensions," J. Stat. Mech. 0507, P07007 (2005).
-
-[3] Hakvoort, Mike. "Entanglement Entropy of analogue Black Holes." (2024).
 """
 
 import numpy as np

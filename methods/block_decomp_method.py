@@ -6,25 +6,17 @@
 
 """
 Block-decomposition method for the vacuum entanglement entropy of a 
-free scalar field, first derived in [1,2].
+free scalar field, first derived in Srednicki (1993) and Bombelli et 
+al. (1986).
 
 Given the coupling matrix K, form Omega = sqrt(K) (the matrix of ground
 state wavefunction couplings), split it into blocks for the entangling 
 region (A), the region-complement cross terms (B), and the complement (C), 
 then reduce via a Schur-complement-like construction down to a set of mode 
-occupations xi_i, and apply the single-mode entropy formula.
+occupations xi_i, and apply the single-mode entropy formula (see listed papers).
 
 Summing over quantum numbers and applying degeneracy weights happens through
 the runner.
-
-[1] L. Bombelli, R. K. Koul, J. Lee, and R. D. Sorkin, 
-    "A quantum source of entropy for black holes," 
-    Phys. Rev. D 34, 373 (1986).
-
-[2] M. Srednicki, "Entropy and area," 
-    Phys. Rev. Lett. 71, 666 (1993).
-
-[3] M. Hakvoort, "Entanglement Entropy of analogue Black Holes" (2024).
 """
 
 import numpy as np
