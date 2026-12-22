@@ -56,3 +56,8 @@ In case you use decide to this package in a scientific publication (either for r
 }
 ```
 **including** the publication from which the used computational method was extracted (see the start of this file).
+
+## License
+
+This project is licensed under the GNU General Public License v3.0
+or later (GPL-3.0-or-later). See [LICENSE](LICENSE) for details.

@@ -1,3 +1,9 @@
+# Copyright (C) 2026 Mike Hakvoort
+#
+# This Source Code Form is subject to the terms of the GNU General Public
+# License v3.0 or later. If a copy of the GPL-3.0 was not distributed with 
+# this file, you can obtain one at https://www.gnu.org/licenses/gpl-3.0.txt.
+
 """
 2+1D lattice: since the lattice is taken as a square grid, the 2D problem
 is not reduced to a 1D chain; there is no dimensional reduction of any
